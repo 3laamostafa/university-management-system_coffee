@@ -4,7 +4,6 @@ Backend services and RESTful APIs for the Smart University System.
 
 ## 👨‍💻 Development Team
 * **Alaa (علاء)** - Backend Developer 
-* **Amr (عمرو)** -  Backend Developer 
 
 ## 🚀 Current Status: Active Development (WIP)
 We are currently actively working on building the core infrastructure for the backend. Recent updates include migrating the main database engine to **SQL Server** to better align with our .NET architecture, and setting up the initial Entity Framework Core migrations.
