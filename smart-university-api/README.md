@@ -4,7 +4,6 @@ RESTful Backend API for the **Smart University Management System**, built with *
 
 ## 👨‍💻 Backend Team & Ownership
 - **Alaa Mostafa (علاء)** — Backend Developer
-- **Amr (عمرو)** — Backend Collaborator
 
 ## 🚀 Current Status (v3 Branch)
 - Core Clean Architecture layers (`Domain`, `Applications`, `Infrastructure`, `Presentation`, `UnitTests`) are implemented and building cleanly.
