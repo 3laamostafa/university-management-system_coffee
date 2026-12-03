@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # Microsoft SQL Server Database
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: smart_university_db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD:-YourStrong@Passw0rd}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - smart_university_network
+
+  # .NET 9 Web API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart_university_api
+    env_file:
+      - .env.docker
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - sqlserver
+    networks:
+      - smart_university_network
+
+# Named volumes for data persistence
+volumes:
+  sqlserver_data:
+
+# Network for service communication
+networks:
+  smart_university_network:
+    driver: bridge

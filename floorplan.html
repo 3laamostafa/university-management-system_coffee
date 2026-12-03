@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart University Management System — Floorplan</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --page-plane: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #1baf7a;
+    --series-4: #eda100;
+    --series-5: #e87ba4;
+    --series-6: #7c5cbf;
+    --ink-on-fill-white: #ffffff;
+    --planned-bg: rgba(124, 92, 191, 0.12);
+    --planned-border: rgba(124, 92, 191, 0.45);
+    --planned-text: #5b3a9e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1: #1a1a19;
+      --page-plane: #0d0d0d;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #898781;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --series-3: #199e70;
+      --series-4: #c98500;
+      --series-5: #d55181;
+      --series-6: #a78bfa;
+      --planned-bg: rgba(124, 92, 191, 0.20);
+      --planned-border: rgba(167, 139, 250, 0.55);
+      --planned-text: #c7b3ff;
+    }
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --page-plane: #0d0d0d;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #a78bfa;
+    --planned-bg: rgba(124, 92, 191, 0.20);
+    --planned-border: rgba(167, 139, 250, 0.55);
+    --planned-text: #c7b3ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--page-plane);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 20px 48px;
+    gap: 40px;
+  }
+  header { text-align: center; max-width: 900px; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 6px; }
+  .sub { color: var(--text-secondary); font-size: 15px; }
+
+  /* ===== Layered floorplan diagram ===== */
+  .floorplan {
+    position: relative;
+    width: min(1000px, 94vw);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .fp-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  /* Layer bands — one per architectural layer, stacked top to bottom */
+  .fp-band {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 24px 26px;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .fp-band:last-child { border-bottom: none; }
+  .fp-band-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    padding-left: 4px;
+    align-self: flex-start;
+  }
+  /* Box row — flex wrap guarantees boxes never overlap */
+  .fp-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px 20px;
+    width: 100%;
+  }
+  /* Module blocks — fixed width, centered text, never positioned absolutely, never clipped */
+  .fp-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 11px 13px;
+    gap: 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: center;
+    line-height: 1.35;
+    width: 210px;
+    min-width: 160px;
+    cursor: default;
+    transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease;
+    pointer-events: auto;
+  }
+  .fp-block .name { font-weight: 700; color: var(--text-primary); }
+  .fp-block .desc { font-size: 10.5px; color: var(--text-muted); white-space: pre-wrap; max-width: 200px; }
+  .fp-block .count {
+    font-size: 9.5px; font-weight: 600; color: var(--text-muted);
+    background: rgba(0,0,0,0.06); padding: 1px 6px; border-radius: 10px; margin-top: 4px;
+  }
+  @media (prefers-color-scheme: dark) { .fp-block .count { background: rgba(255,255,255,0.06); } }
+  .fp-block:hover, .fp-block:focus {
+    outline: none; box-shadow: 0 6px 18px rgba(0,0,0,0.10);
+    border-color: var(--text-secondary); transform: translateY(-2px); z-index: 10;
+  }
+  .fp-block:focus-visible { box-shadow: 0 0 0 3px rgba(42,120,214,0.35); }
+
+  /* Layer color fills — text in ink roles, never series color */
+  .fp-block.d1 { background: var(--series-1); }
+  .fp-block.d2 { background: var(--series-2); }
+  .fp-block.d3 { background: var(--series-3); }
+  .fp-block.d4 { background: var(--series-4); }
+  .fp-block.d5 { background: var(--series-5); }
+  .fp-block.d6 { background: var(--series-6); }
+  .fp-block.d1 .name, .fp-block.d1 .desc, .fp-block.d1 .count,
+  .fp-block.d2 .name, .fp-block.d2 .desc, .fp-block.d2 .count,
+  .fp-block.d3 .name, .fp-block.d3 .desc, .fp-block.d3 .count,
+  .fp-block.d4 .name, .fp-block.d4 .desc, .fp-block.d4 .count,
+  .fp-block.d5 .name, .fp-block.d5 .desc, .fp-block.d5 .count,
+  .fp-block.d6 .name, .fp-block.d6 .desc, .fp-block.d6 .count {
+    color: var(--ink-on-fill-white);
+  }
+  .fp-block[class*="d"] .desc { opacity: 0.94; }
+
+  /* Planned / Next Phase badge strip (dashed, distinct styling — not built code) */
+  .fp-planned-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px 20px;
+    width: 100%;
+  }
+  .fp-block.planned {
+    background: var(--planned-bg);
+    border: 2px dashed var(--planned-border);
+    color: var(--planned-text);
+  }
+  .fp-block.planned .name, .fp-block.planned .desc, .fp-block.planned .count {
+    color: var(--planned-text);
+  }
+  .fp-block.planned .desc { opacity: 0.9; }
+
+  /* Inter-layer dependency arrows — centered, non-overlapping */
+  .fp-connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    border-top: 1px dashed var(--border);
+  }
+  .fp-arrow-down {
+    width: 0; height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 11px solid var(--text-muted);
+  }
+  .fp-arrow-db {
+    width: 0; height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 11px solid var(--series-3);
+  }
+
+  /* Table view — accessibility twin */
+  .table-wrap { width: min(1000px, 100%); overflow-x: auto; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface-1);
+          border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border);
+           color: var(--text-primary); }
+  th { background: rgba(0,0,0,0.03); color: var(--text-secondary); font-weight: 600;
+       font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; position: sticky; top: 0; z-index: 2; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,0,0,0.03); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+            margin-right: 8px; border: 1px solid rgba(0,0,0,0.15); vertical-align: middle; }
+  @media (prefers-color-scheme: dark) { .swatch { border-color: rgba(255,255,255,0.15); } }
+
+  .notes { max-width: min(1000px, 100%); color: var(--text-secondary); font-size: 13px; }
+  .notes p { margin: 6px 0; }
+  .notes strong { color: var(--text-primary); }
+  .notes .tag {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 1px 7px; border-radius: 10px;
+    background: var(--planned-bg); border: 1px solid var(--planned-border);
+    color: var(--planned-text); margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Smart University Management System</h1>
+  <p class="sub">.NET 9 Clean Architecture backend — layered floorplan &amp; dependency flow</p>
+</header>
+
+<section class="floorplan" aria-label="Layered architecture floorplan">
+
+  <!-- Layer 4 — Presentation (top) -->
+  <div class="fp-band">
+    <div class="fp-band-label">Presentation</div>
+    <div class="fp-row">
+      <div class="fp-block d4" tabindex="0" aria-label="Presentation — PlaintsController" style="width:230px;">
+        <span class="name">PlaintsController</span>
+        <span class="desc">POST /api/plaints, GET student/{id}, PATCH {id}/review</span>
+        <span class="count">3 endpoints</span>
+      </div>
+      <div class="fp-block d4" tabindex="0" aria-label="Presentation — ExamSchedulesController" style="width:250px;">
+        <span class="name">ExamSchedulesController</span>
+        <span class="desc">POST /api/exam-schedules, GET semester/{id}</span>
+        <span class="count">2 endpoints</span>
+      </div>
+      <div class="fp-block d4" tabindex="0" aria-label="Presentation — AuthController" style="width:200px;">
+        <span class="name">AuthController</span>
+        <span class="desc">POST /api/auth/login, refresh, logout</span>
+        <span class="count">3 endpoints</span>
+      </div>
+      <div class="fp-block d4" tabindex="0" aria-label="Presentation — StudentsController" style="width:210px;">
+        <span class="name">StudentsController</span>
+        <span class="desc">Student profile endpoints</span>
+        <span class="count">endpoints</span>
+      </div>
+      <div class="fp-block d4" tabindex="0" aria-label="Presentation — Other Controllers" style="width:270px;">
+        <span class="name">Other Controllers</span>
+        <span class="desc">Courses, Grades, Programs, Semesters, Sections, Enrollments, Registrations, Professors, ServiceOffers, Roles, Users, etc.</span>
+        <span class="count">18 controllers</span>
+      </div>
+      <div class="fp-block d4" tabindex="0" aria-label="Presentation — Program.cs" style="width:220px;">
+        <span class="name">Program.cs</span>
+        <span class="desc">Middleware, JWT auth, Swagger/Scalar, MigrateAsync + SeedAsync</span>
+        <span class="count">entry point</span>
+      </div>
+      <div class="fp-block d4" tabindex="0" aria-label="Presentation — ActionResultExtensions" style="width:250px;">
+        <span class="name">ActionResultExtensions</span>
+        <span class="desc">OperationResult → IActionResult + error mapping</span>
+        <span class="count">extensions</span>
+      </div>
+    </div>
+    <div class="fp-connector"><div class="fp-arrow-down"></div><span>depends on</span></div>
+  </div>
+
+  <!-- Layer 3 — Applications -->
+  <div class="fp-band">
+    <div class="fp-band-label">Applications</div>
+    <div class="fp-row">
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — PlaintService" style="width:200px;">
+        <span class="name">PlaintService</span>
+        <span class="desc">Grade appeal create / list / review</span>
+        <span class="count">1 service</span>
+      </div>
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — ExamScheduleService" style="width:240px;">
+        <span class="name">ExamScheduleService</span>
+        <span class="desc">Exam timetable create / list by semester</span>
+        <span class="count">1 service</span>
+      </div>
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — AuthService" style="width:190px;">
+        <span class="name">AuthService</span>
+        <span class="desc">JWT login, refresh, logout</span>
+        <span class="count">1 service</span>
+      </div>
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — StudentService" style="width:220px;">
+        <span class="name">StudentService</span>
+        <span class="desc">CGPA, DegreeType, MilitaryStatus profile</span>
+        <span class="count">1 service</span>
+      </div>
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — CourseService" style="width:200px;">
+        <span class="name">CourseService</span>
+        <span class="desc">Course catalog &amp; prerequisites</span>
+        <span class="count">1 service</span>
+      </div>
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — Other Services" style="width:270px;">
+        <span class="name">Other Services</span>
+        <span class="desc">Grades, Enrollments, Registrations, Programs, Semesters, Sections, Professors, ServiceOffers, DocsVerifications, EntranceExams, Interviews, FinancialHolds</span>
+        <span class="count">17 services</span>
+      </div>
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — OperationResult" style="width:220px;">
+        <span class="name">OperationResult</span>
+        <span class="desc">Success / Failure (C# 13 records)</span>
+        <span class="count">shared</span>
+      </div>
+      <div class="fp-block d2" tabindex="0" aria-label="Applications — AutoMapper Profiles" style="width:230px;">
+        <span class="name">AutoMapper Profiles</span>
+        <span class="desc">Partial MappingProfile per feature</span>
+        <span class="count">shared</span>
+      </div>
+    </div>
+    <div class="fp-connector"><div class="fp-arrow-down"></div><span>depends on</span></div>
+  </div>
+
+  <!-- Layer 2 — Domain (core) -->
+  <div class="fp-band">
+    <div class="fp-band-label">Domain</div>
+    <div class="fp-row">
+      <div class="fp-block d1" tabindex="0" aria-label="Domain — Entities" style="width:280px;">
+        <span class="name">Entities</span>
+        <span class="desc">Student, Course, Grade, Plaint, ExamSchedule, Person, User, Role, Professor, Program, Semester, Section, Enrollment, Registration, Country, Prerequisite, RefreshToken</span>
+        <span class="count">17 entities</span>
+      </div>
+      <div class="fp-block d1" tabindex="0" aria-label="Domain — Enums" style="width:240px;">
+        <span class="name">Enums</span>
+        <span class="desc">DegreeType (Bachelor/Master/PhD), PlaintStatus, StudentStatus, AcademicRank, SystemRole, ErrorType, EnrollmentStatus, ExamStatus, VerificationStatus, ApplicationStatus</span>
+        <span class="count">10 enums</span>
+      </div>
+      <div class="fp-block d1" tabindex="0" aria-label="Domain — Interfaces" style="width:200px;">
+        <span class="name">Interfaces</span>
+        <span class="desc">IEntity core interface</span>
+        <span class="count">interface</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layer 1 — Infrastructure -->
+  <div class="fp-band">
+    <div class="fp-band-label">Infrastructure</div>
+    <div class="fp-row">
+      <div class="fp-block d3" tabindex="0" aria-label="Infrastructure — UniversityDbContext" style="width:240px;">
+        <span class="name">UniversityDbContext</span>
+        <span class="desc">EF Core DbContext, DbSets, Fluent configs, migrations</span>
+        <span class="count">23 DbSets</span>
+      </div>
+      <div class="fp-block d3" tabindex="0" aria-label="Infrastructure — DbInitializer" style="width:200px;">
+        <span class="name">DbInitializer</span>
+        <span class="desc">Idempotent seed: roles, users, grades, plaints, exam schedules</span>
+        <span class="count">seeder</span>
+      </div>
+      <div class="fp-block d3" tabindex="0" aria-label="Infrastructure — Repositories" style="width:240px;">
+        <span class="name">Repositories</span>
+        <span class="desc">PlaintRepository, ExamScheduleRepository + EF implementations</span>
+        <span class="count">23 repos</span>
+      </div>
+      <div class="fp-block d3" tabindex="0" aria-label="Infrastructure — Unit of Work" style="width:210px;">
+        <span class="name">Unit of Work</span>
+        <span class="desc">IUnitOfWork / UnitOfWork, CompleteAsync()</span>
+        <span class="count">1 uow</span>
+      </div>
+      <div class="fp-block d3" tabindex="0" aria-label="Infrastructure — Authentication" style="width:220px;">
+        <span class="name">Authentication</span>
+        <span class="desc">JWT token generation, BCrypt hashing</span>
+        <span class="count">auth services</span>
+      </div>
+      <div class="fp-block d3" tabindex="0" aria-label="Infrastructure — Logger" style="width:170px;">
+        <span class="name">Logger</span>
+        <span class="desc">IAppLogger / AppLogger</span>
+        <span class="count">logging</span>
+      </div>
+      <div class="fp-block d3" tabindex="0" aria-label="Infrastructure — Settings &amp; DI" style="width:220px;">
+        <span class="name">Settings &amp; DI</span>
+        <span class="desc">JwtSettings, DependencyInjection</span>
+        <span class="count">DI</span>
+      </div>
+    </div>
+    <div class="fp-connector"><div class="fp-arrow-db"></div><span>stored in</span></div>
+  </div>
+
+  <!-- Data layer — SQL Server -->
+  <div class="fp-band">
+    <div class="fp-band-label">Data / Database</div>
+    <div class="fp-row">
+      <div class="fp-block d5" tabindex="0" aria-label="Data — Microsoft SQL Server" style="width:260px;">
+        <span class="name">Microsoft SQL Server</span>
+        <span class="desc">UniversityManagementDb — InitialUniversitySchema migration, DeleteBehavior.Restrict FKs</span>
+        <span class="count">relational DB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layer 0 — Planned / Next Phase (Smart Attendance) -->
+  <div class="fp-band">
+    <div class="fp-band-label">Planned / Next Phase <span class="tag">not yet built</span></div>
+    <div class="fp-planned-row">
+      <div class="fp-block planned" tabindex="0" aria-label="Planned — Smart Attendance (QR/PIN)" style="width:250px;">
+        <span class="name">Smart Attendance</span>
+        <span class="desc">QR / PIN check-in, geolocation verification</span>
+        <span class="count">planned</span>
+      </div>
+      <div class="fp-block planned" tabindex="0" aria-label="Planned — Smart Attendance (SignalR + Redis)" style="width:260px;">
+        <span class="name">Real-time Sync</span>
+        <span class="desc">SignalR hubs + Redis backplane for live attendance</span>
+        <span class="count">planned</span>
+      </div>
+    </div>
+    <p class="fp-label" style="margin-top:8px; opacity:0.6;">Smart Attendance (QR/PIN, Geolocation, SignalR + Redis) is on the roadmap and is NOT yet implemented in the codebase.</p>
+  </div>
+
+</section>
+
+<div class="table-wrap" role="region" aria-label="Floorplan table view">
+  <table>
+    <thead><tr>
+      <th style="width:22%;">Layer</th>
+      <th style="width:30%;">Module</th>
+      <th>Responsibility</th>
+      <th style="width:16%;">Key items</th>
+    </tr></thead>
+    <tbody>
+      <tr><td><strong>Domain</strong></td><td>Entities</td><td>Pure business entities, zero external deps; implement IEntity</td><td>Student, Course, Grade, Plaint, ExamSchedule, Person, User, Role, …</td></tr>
+      <tr><td></td><td>Enums</td><td>System enumerations</td><td>DegreeType (Bachelor/Master/PhD), PlaintStatus, StudentStatus, AcademicRank, SystemRole, ErrorType, …</td></tr>
+      <tr><td></td><td>Interfaces</td><td>Core domain interfaces</td><td>IEntity</td></tr>
+      <tr><td><strong>Applications</strong></td><td>PlaintService</td><td>Grade appeal create / list / review</td><td>CreateAsync, GetByStudentIdAsync, ReviewAsync</td></tr>
+      <tr><td></td><td>ExamScheduleService</td><td>Exam timetable create / list by semester</td><td>CreateAsync, GetBySemesterIdAsync</td></tr>
+      <tr><td></td><td>AuthService</td><td>JWT login, refresh, logout</td><td>LoginAsync, RefreshTokenAsync, LogoutAsync</td></tr>
+      <tr><td></td><td>StudentService</td><td>CGPA, DegreeType, MilitaryStatus profile</td><td>GetByIdAsync, UpdateAsync</td></tr>
+      <tr><td></td><td>Other Services</td><td>Remaining business use cases</td><td>Grades, Enrollments, Registrations, Programs, Semesters, Sections, Professors, ServiceOffers, DocsVerifications, EntranceExams, Interviews, FinancialHolds (17 services)</td></tr>
+      <tr><td></td><td>OperationResult</td><td>C# 13 record success / failure pattern</td><td>Success(), Success(data), Failure(error, ErrorType)</td></tr>
+      <tr><td></td><td>AutoMapper Profiles</td><td>Entity ↔ DTO mapping</td><td>Partial MappingProfile per feature</td></tr>
+      <tr><td><strong>Infrastructure</strong></td><td>UniversityDbContext</td><td>EF Core DbContext, DbSets, Fluent configs, migrations</td><td>23 DbSets incl. Plaints, ExamSchedules</td></tr>
+      <tr><td></td><td>DbInitializer</td><td>Idempotent database seeding on startup</td><td>Roles, users, student, grades, plaints, exam schedules</td></tr>
+      <tr><td></td><td>Repositories</td><td>Concrete EF Core implementations</td><td>PlaintRepository, ExamScheduleRepository, plus 21+</td></tr>
+      <tr><td></td><td>Unit of Work</td><td>Coordinates repositories in one transaction</td><td>IUnitOfWork, UnitOfWork, CompleteAsync()</td></tr>
+      <tr><td></td><td>Authentication</td><td>JWT + BCrypt</td><td>JWT generation, BCrypt hashing</td></tr>
+      <tr><td></td><td>Logger</td><td>Application logging abstraction</td><td>IAppLogger, AppLogger</td></tr>
+      <tr><td></td><td>Settings &amp; DI</td><td>Strongly-typed config + DI registration</td><td>JwtSettings, DependencyInjection</td></tr>
+      <tr><td><strong>Presentation</strong></td><td>PlaintsController</td><td>Grade appeal endpoints</td><td>POST /api/plaints, GET student/{id}, PATCH {id}/review</td></tr>
+      <tr><td></td><td>ExamSchedulesController</td><td>Exam timetable endpoints</td><td>POST /api/exam-schedules, GET semester/{id}</td></tr>
+      <tr><td></td><td>AuthController</td><td>Authentication endpoints</td><td>POST /api/auth/login, /refresh, /logout</td></tr>
+      <tr><td></td><td>StudentsController</td><td>Student profile endpoints</td><td>CRUD for student records</td></tr>
+      <tr><td></td><td>Other Controllers</td><td>Remaining REST endpoints</td><td>Courses, Grades, Programs, Semesters, Sections, Enrollments, Registrations, Professors, ServiceOffers, Roles, Users, etc. (18 total)</td></tr>
+      <tr><td></td><td>Program.cs</td><td>App entry, middleware, auth, docs, startup seed</td><td>JWT auth, Swagger/Scalar, MigrateAsync + SeedAsync</td></tr>
+      <tr><td></td><td>ActionResultExtensions</td><td>Result → HTTP status mapping</td><td>OK/Created/NoContent; error → 400/404/409/401/500</td></tr>
+      <tr><td><strong>Data / Database</strong></td><td>Microsoft SQL Server</td><td>UniversityManagementDb via EF Core 9.0 migrations</td><td>InitialUniversitySchema, Restrict FKs</td></tr>
+      <tr><td><strong>Planned</strong></td><td>Smart Attendance</td><td>QR / PIN check-in, geolocation</td><td><span class="tag">not yet built</span></td></tr>
+      <tr><td></td><td>Real-time Sync</td><td>SignalR hubs + Redis backplane</td><td><span class="tag">not yet built</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p class="notes">
+  <strong>Reading the floorplan.</strong> Layers stack top to bottom by dependency — Presentation → Applications → Domain → Infrastructure → Microsoft SQL Server. Boxes are laid out in a wrapped grid within each layer so nothing overlaps and every label stays fully readable at any width. Hover or tab-focus any block to highlight it.<br>
+  <strong>Colors.</strong> Each layer wears one fixed categorical hue (slots 1–6 of the validated palette). Identity rides on the colored fill beside the text — never on text color.<br>
+  <strong>Planned / Next Phase.</strong> The dashed purple band (Smart Attendance: QR/PIN, Geolocation, SignalR + Redis) is roadmap-only and is NOT yet implemented in the codebase — it is marked <span class="tag">not yet built</span> so the architecture roadmap is complete without pretending unbuilt code already exists.<br>
+  <strong>Table view.</strong> The table below is the WCAG-clean twin of this diagram — every label and value is reachable without hovering.
+</p>
+
+</body>
+</html>
