@@ -5,8 +5,7 @@ A comprehensive, robust University Management System designed to digitize and st
 ---
 
 ## 👨‍💻 Backend Ownership & Status
-- **Alaa (علاء)** 
-- **Amr (عمرو)**  
+- **Alaa (علاء)**   
 ### Current Progress
 - Updating the solution from **.NET 9** to **.NET 10** and upgrading the database environment from **SQL Server 21** to **SQL Server 22** under `backend/smart-university-api`.
 - Database schema and initial migrations are configured for **SQL Server 22**, along with core modules (`Auth`, `Students`, `Courses`, `Grades`, `Enrollments`, `Plaints`, `ExamSchedules`, etc.) and documentation (`ARCHITECTURE_GUIDE.md`, `floorplan.html`).
@@ -241,7 +240,6 @@ How to Authenticate in Swagger / Scalar:
 ## 👥 Credits
 
 - **Backend:** Alaa Mostafa 
-- **Backend:** Amr 
 
 ---
 
@@ -252,4 +250,3 @@ This project is licensed under the MIT License. See [LICENSE.txt](LICENSE.txt) f
 ---
 
 *Contact: 3laa.m.zedan@gmail.com*
-*Contact:---Amr----
